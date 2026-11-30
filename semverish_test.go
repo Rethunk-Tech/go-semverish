@@ -6,56 +6,59 @@ import (
 	"testing"
 )
 
+var compareCases = []struct {
+	a, b string
+	want int
+}{
+	{"1.0", "1.0.0", 0},
+	{"2.9.1", "2.10.0", -1},
+	{"1.0.0", "1.0.0-beta", 1},
+	{"1.0.0-beta", "1.0.0-beta.2", -1},
+	{"1.0.0-beta.2", "1.0.0-beta.10", -1},
+	{"1.0.0-alpha", "1.0.0-1", 1},
+	{"1.0.0-RC1", "1.0.0-rc1", 0},
+	{"v1.2.3+build5", "1.2.3", 0},
+	{"1.2.3.4", "1.2.3", 1},
+	{"3.0.0-unofficial.1-pathoschild", "3.0.0", -1},
+	// SMAPI SemanticVersionTests.CompareTo
+	{"0.5.7", "0.5.7", 0},
+	{"1.0", "1.0", 0},
+	{"1.0-beta", "1.0-beta", 0},
+	{"1.0-beta.10", "1.0-beta.10", 0},
+	{"1.0-beta", "1.0-beta   ", 0},
+	{"1.0-beta+build.001", "1.0-beta+build.001", 0},
+	{"1.0-beta+build.001", "1.0-beta+build.006", 0},
+	{"0.5.7", "0.5.8", -1},
+	{"1.0", "1.1", -1},
+	{"1.0-beta", "1.0", -1},
+	{"1.0-beta", "1.0-beta.2", -1},
+	{"1.0-beta.1", "1.0-beta.2", -1},
+	{"1.0-beta.2", "1.0-beta.10", -1},
+	{"1.0-beta-2", "1.0-beta-10", -1},
+	{"1.0-unofficial.1", "1.0-beta.1", -1},
+	{"0.5.8", "0.5.7", 1},
+	{"1.1", "1.0", 1},
+	{"1.0", "1.0-beta", 1},
+	{"1.0-beta.2", "1.0-beta", 1},
+	{"1.0-beta.2", "1.0-beta.1", 1},
+	{"1.0-beta.10", "1.0-beta.2", 1},
+	{"1.0-beta-10", "1.0-beta-2", 1},
+	// departures from SMAPI
+	{"1.0-5", "1.0-10a", -1},
+	{"1.0-3000000000", "1.0-9", 1},
+	{"1.0-Beta.2", "1.0-beta.1", 1},
+	{"1.0-Unofficial.1", "1.0-unofficial.1", 0},
+	{"V1.0", "1.0", 0},
+	// measured defects
+	{"1.0.0-unofficial.10-pathoschild", "1.0.0-unofficial.9-pathoschild", 1},
+	{"1.0.0-beta", "1.0.0-unofficial.1-pathoschild", 1},
+	{"1.0-99999999999999999999", "1.0-1", 1},
+}
+
+var badSemver = []string{"", "1", "abc", "1.x", "1.0-a..b", "1.0-.a", "1.0-beta.", "1.0--1"}
+
 func TestCompare(t *testing.T) {
-	cases := []struct {
-		a, b string
-		want int
-	}{
-		{"1.0", "1.0.0", 0},
-		{"2.9.1", "2.10.0", -1},
-		{"1.0.0", "1.0.0-beta", 1},
-		{"1.0.0-beta", "1.0.0-beta.2", -1},
-		{"1.0.0-beta.2", "1.0.0-beta.10", -1},
-		{"1.0.0-alpha", "1.0.0-1", 1},
-		{"1.0.0-RC1", "1.0.0-rc1", 0},
-		{"v1.2.3+build5", "1.2.3", 0},
-		{"1.2.3.4", "1.2.3", 1},
-		{"3.0.0-unofficial.1-pathoschild", "3.0.0", -1},
-		// SMAPI SemanticVersionTests.CompareTo
-		{"0.5.7", "0.5.7", 0},
-		{"1.0", "1.0", 0},
-		{"1.0-beta", "1.0-beta", 0},
-		{"1.0-beta.10", "1.0-beta.10", 0},
-		{"1.0-beta", "1.0-beta   ", 0},
-		{"1.0-beta+build.001", "1.0-beta+build.001", 0},
-		{"1.0-beta+build.001", "1.0-beta+build.006", 0},
-		{"0.5.7", "0.5.8", -1},
-		{"1.0", "1.1", -1},
-		{"1.0-beta", "1.0", -1},
-		{"1.0-beta", "1.0-beta.2", -1},
-		{"1.0-beta.1", "1.0-beta.2", -1},
-		{"1.0-beta.2", "1.0-beta.10", -1},
-		{"1.0-beta-2", "1.0-beta-10", -1},
-		{"1.0-unofficial.1", "1.0-beta.1", -1},
-		{"0.5.8", "0.5.7", 1},
-		{"1.1", "1.0", 1},
-		{"1.0", "1.0-beta", 1},
-		{"1.0-beta.2", "1.0-beta", 1},
-		{"1.0-beta.2", "1.0-beta.1", 1},
-		{"1.0-beta.10", "1.0-beta.2", 1},
-		{"1.0-beta-10", "1.0-beta-2", 1},
-		// departures from SMAPI
-		{"1.0-5", "1.0-10a", -1},
-		{"1.0-3000000000", "1.0-9", 1},
-		{"1.0-Beta.2", "1.0-beta.1", 1},
-		{"1.0-Unofficial.1", "1.0-unofficial.1", 0},
-		{"V1.0", "1.0", 0},
-		// measured defects
-		{"1.0.0-unofficial.10-pathoschild", "1.0.0-unofficial.9-pathoschild", 1},
-		{"1.0.0-beta", "1.0.0-unofficial.1-pathoschild", 1},
-		{"1.0-99999999999999999999", "1.0-1", 1},
-	}
-	for _, c := range cases {
+	for _, c := range compareCases {
 		got, ok := Compare(c.a, c.b)
 		if !ok || got != c.want {
 			t.Errorf("Compare(%q, %q) = %d, %v; want %d", c.a, c.b, got, ok, c.want)
@@ -64,29 +67,33 @@ func TestCompare(t *testing.T) {
 			t.Errorf("Compare(%q, %q) = %d, not the mirror", c.b, c.a, rev)
 		}
 	}
-	for _, bad := range []string{"", "1", "abc", "1.x", "1.0-a..b", "1.0-.a", "1.0-beta.", "1.0--1"} {
+	for _, bad := range badSemver {
 		if _, ok := Compare(bad, "1.0"); ok {
 			t.Errorf("%q should not parse", bad)
 		}
 	}
 }
 
+var dotNetCases = []struct {
+	a, b string
+	want int
+}{
+	{"1.0", "1.0.0", -1},
+	{"1.0.0", "1.0.0.0", -1},
+	{"1.0.1", "1.0.0.9", 1},
+	{"01.2", "1.2", 0},
+	{" 1.2 ", "1.2", 0},
+	{"+1.2", "1.2", 0},
+	{"1. 2", "1.2", 0},
+	{"2.0", "10.0", -1},
+	{"1.-0", "1.0", 0},
+	{"1.2.3.-0", "1.2.3.0", 0},
+}
+
+var badDotNet = []string{"", "1", "1.0.0-beta", "v1.0", "1.2.3.4.5", "3000000000.0", "-1.0", "1.-1", "1..2", "1.2 ", "1.2\u0085"}
+
 func TestCompareDotNet(t *testing.T) {
-	for _, c := range []struct {
-		a, b string
-		want int
-	}{
-		{"1.0", "1.0.0", -1},
-		{"1.0.0", "1.0.0.0", -1},
-		{"1.0.1", "1.0.0.9", 1},
-		{"01.2", "1.2", 0},
-		{" 1.2 ", "1.2", 0},
-		{"+1.2", "1.2", 0},
-		{"1. 2", "1.2", 0},
-		{"2.0", "10.0", -1},
-		{"1.-0", "1.0", 0},
-		{"1.2.3.-0", "1.2.3.0", 0},
-	} {
+	for _, c := range dotNetCases {
 		got, ok := CompareDotNet(c.a, c.b)
 		if !ok || got != c.want {
 			t.Errorf("CompareDotNet(%q, %q) = %d, %v; want %d", c.a, c.b, got, ok, c.want)
@@ -95,7 +102,7 @@ func TestCompareDotNet(t *testing.T) {
 			t.Errorf("CompareDotNet(%q, %q) = %d, not the mirror", c.b, c.a, rev)
 		}
 	}
-	for _, bad := range []string{"", "1", "1.0.0-beta", "v1.0", "1.2.3.4.5", "3000000000.0", "-1.0", "1.-1", "1..2", "1.2\u00a0", "1.2\u0085"} {
+	for _, bad := range badDotNet {
 		if _, ok := CompareDotNet(bad, "1.0"); ok {
 			t.Errorf("%q should not parse", bad)
 		}
@@ -177,9 +184,12 @@ func orderLaws(t *testing.T, cmpFn func(a, b string) (int, bool), a, b, c string
 }
 
 func FuzzCompare(f *testing.F) {
-	f.Add("1.0", "1.0.0-beta", "v1.0.0-unofficial.1-x+b")
-	f.Add("1.0-beta-10", "1.0-Beta.2", "1.0-99999999999999999999")
-	f.Add("1.0--1", "1.0-a..b", "x")
+	for _, c := range compareCases {
+		f.Add(c.a, c.b, "v1.0.0-unofficial.1-x+b")
+	}
+	for _, bad := range badSemver {
+		f.Add(bad, "1.0", "x")
+	}
 	f.Fuzz(func(t *testing.T, a, b, c string) {
 		orderLaws(t, Compare, a, b, c)
 		for _, s := range []string{a, b, c} {
@@ -196,9 +206,12 @@ func FuzzCompare(f *testing.F) {
 }
 
 func FuzzCompareDotNet(f *testing.F) {
-	f.Add("1.0", "1.0.0", "1.0.0.0")
-	f.Add(" +1.2", "1.-0", "1.2.3.-0")
-	f.Add("3000000000.0", "1..2", "v1.0")
+	for _, c := range dotNetCases {
+		f.Add(c.a, c.b, "1.0.0.0")
+	}
+	for _, bad := range badDotNet {
+		f.Add(bad, "1.0", "v1.0")
+	}
 	f.Fuzz(func(t *testing.T, a, b, c string) {
 		orderLaws(t, CompareDotNet, a, b, c)
 	})

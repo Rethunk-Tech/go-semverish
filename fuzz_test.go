@@ -7,37 +7,23 @@ import (
 
 func FuzzParse(f *testing.F) {
 	for _, s := range []string{
-		"1.0",
-		"1.0.0",
-		"1.2.3",
-		"1.2.3.4",
 		"v1.2.3",
-		"V1.0",
 		" V1.2.3.4-RC.1+b.7 ",
 		"1.2.3-beta",
-		"1.0-beta",
-		"1.0-beta.10",
-		"1.0-beta+build.001",
 		"1.2.3-unofficial",
 		"01.02-unofficial.10-pathoschild",
-		"3.0.0-unofficial.1-pathoschild",
-		"1.0.0-unofficial.10-pathoschild",
-		"1.0-99999999999999999999",
 		"0.0.0",
-		"0.5.7",
 		"  1.2.3  ",
-		"1.0-beta   ",
-		"",
-		"1",
-		"abc",
-		"1.x",
-		"1.0-a..b",
-		"1.0-.a",
-		"1.0-beta.",
-		"1.0--1",
 		"1.2.3-",
 		"1.2.3+",
 	} {
+		f.Add(s)
+	}
+	for _, c := range compareCases {
+		f.Add(c.a)
+		f.Add(c.b)
+	}
+	for _, s := range badSemver {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
