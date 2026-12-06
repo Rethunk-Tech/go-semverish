@@ -2,11 +2,6 @@
 
 Package `semverish` orders version strings the way SMAPI does (two to four numbers, `.` and `-` prerelease separators, `unofficial` lowest) and, separately, the way .NET's `System.Version` does (`CompareDotNet`). Mod managers and update checkers import it. It imports only the standard library and no consumer package.
 
-## Gate
-
-`gate` is the command. Each override in `.gate.toml` is there because a runner
-cannot resolve that check from PATH.
-
 ## Shape
 
 - `Parse` is the only reader of SMAPI-style strings. `Compare` goes through `Parse` and `Version.Compare`, so a string and a parsed value never order differently.
