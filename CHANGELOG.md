@@ -6,6 +6,10 @@ Notable changes to `go-semverish`. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Dependency and CI updates; no change to the exported API.
+
 ## [0.3.1] - 2026-11-21
 
 ### Fixed
